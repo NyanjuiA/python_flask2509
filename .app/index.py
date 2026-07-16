@@ -16,6 +16,12 @@ from datetime import datetime,timezone
 from flask_babel import Babel, format_datetime
 
 # ------------------------------------------------------------------------------------
+# Import our custom modules
+# ------------------------------------------------------------------------------------
+from register import RegistrationForm
+from login import LoginForm
+
+# ------------------------------------------------------------------------------------
 # Declare and create/instatiate a Flask object
 # ------------------------------------------------------------------------------------
 app = Flask(__name__)
@@ -76,6 +82,22 @@ def show_time():
 @app.route('/user/<username>')
 def mod_user(username:str = None):
    return render_template('mod_user.html', username=username)
+
+# Route to the register/sign-up page
+@app.route('/register', methods=['GET','POST'])
+@app.route('/signup', methods=['GET','POST'])
+@app.route('/sign-up', methods=['GET','POST'])
+def register():
+   form = RegistrationForm()
+   return render_template('register.html', form=form)
+
+# Route to the login/sign-in page
+@app.route('/login', methods=['GET','POST'])
+@app.route('/signin', methods=['GET','POST'])
+@app.route('/sign-in', methods=['GET','POST'])
+def login():
+   form = LoginForm()
+   return render_template('login.html', form=form)
 
 # Pages to handle site errors
 # 1. Handle when authentication is required and has not been provided or failed (401 error)

@@ -17,9 +17,21 @@ all other pages using Python inheritance.
         <link rel="stylesheet" href="../static/css/main.css">
     </head>
     <body>
-        {# TODO: Add the site's main navigation #}
-        <nav>
-
+        {# The site's main navigation #}
+        <nav id="main-nav" aria-label="Main navigation">
+            <button id="menu-toggle" aria-label="Toggle Menu">
+                <span class="hamburger-line"></span>
+                <span class="hamburger-line"></span>
+                <span class="hamburger-line"></span>
+            </button>
+            <ul id="nav-list" class="nav-list">
+                <li><a href="{{ url_for('index') }}" class="nav-link">Home</a></li>
+                <li><a href="{{ url_for('show_time') }}" class="nav-link">Time</a></li>
+              {#    <li><a href="{{ url_for('') }}"></a></li> #}
+            </ul>
+            <!-- Mobile hamburger button (hidden on larger screens) -->
+             <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-list">
+                 <i class="bi bi-list"></i></button>
         </nav>
         <div id="container">
             <h1 class="page-heading">{% block page_heading %}  {% endblock page_heading %}</h1>
@@ -36,6 +48,7 @@ all other pages using Python inheritance.
             Designed/Powered by <a href="#" target="_blank">Nyanjui Designs</a>
         </footer>
         </div>
-
+        {# Link to th JS to display and hide the navigation menu #}
+        <script async src="../static/js/nav_toggle.js"></script>
     </body>
 </html>
