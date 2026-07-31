@@ -8,7 +8,17 @@
 {% block page_heading %} Welcome to the DS 2509 Login/Sign-in page {% endblock page_heading %}
 
 {% block page_content %}
-{# TODO: ADD Flash message #}
+    {#  Flash message #}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close"/>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
 
     <div id="container">
         {# Login/Sign-in Form #}

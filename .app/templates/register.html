@@ -8,7 +8,17 @@
 {% block page_heading %} Welcome to the DS 2509 Registration/Sign-up page {% endblock page_heading %}
 
 {% block page_content %}
-{# TODO: ADD Flash message #}
+{# Flash message(s) #}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-dismiss="alert" aria-label="Close"/>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
 
     <div id="container">
         {# Registration/Sign-up Form #}

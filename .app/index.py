@@ -9,8 +9,12 @@ Date : June - July 2026
 # Import the required modules
 # ------------------------------------------------------------------------------------
 import secrets, string
-from flask import Flask, request, render_template, make_response, redirect, url_for, jsonify,session
+
+from flask import Flask, request, render_template, make_response, redirect, url_for, jsonify,session,flash
 from datetime import datetime,timezone
+from flask_login import current_user, LoginManager
+from flask_login import login_user, logout_user, login_required # For application authentication & authorisation
+from typing import Optional
 
 # Import the modules for localisation
 from flask_babel import Babel, format_datetime
@@ -20,6 +24,14 @@ from flask_babel import Babel, format_datetime
 # ------------------------------------------------------------------------------------
 from register import RegistrationForm
 from login import LoginForm
+from user_form import UserForm
+from product_form import ProductForm
+
+# ------------------------------------------------------------------------------------
+# Import the database modules
+# ------------------------------------------------------------------------------------
+from models import db, init_db,Product, Role, User, UserRole
+from seed_products_user_roles import seed_all
 
 # ------------------------------------------------------------------------------------
 # Declare and create/instatiate a Flask object
@@ -34,8 +46,79 @@ app.config['BABEL_SUPPORTED_LOCALEs'] = ['en','fr', 'de', 'es']
 # Configuration 2. Create the application's secret key to protect our site from CSRF attacks
 app.config['SECRET_KEY'] = secrets.token_urlsafe(32) # app_key = secrets.token_hex(18)
 
+# Configuration 3. Specify the path to our application's database and initialisation
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///ds2509.db'
+# Improve app's performance by not tracking all database modifications
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+# Initialise the database
+init_db(app)
+seed_all(app)
+
 # Instantiate a Babel object and pass our app
 babel = Babel(app)
+
+# Set up the Flask_loging for the application's login functionality
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+@login_manager.user_loader
+def load_user(user_id) ->User:
+   return User.query.get(int(user_id))
+
+# Create a guest user to access our site's unprotected areas anonymously (Unauthenticated access)
+class GuestUser:
+   """
+      Represents an anonymous (unauthenticated) user.
+
+      This class provides the minimal interface expected by authentication
+      systems such as Flask-Login for users who have not signed in.
+   """
+   def __init__(self):
+      """ Initialise a guest user """
+      self.full_name = "Guest"
+      self.is_authenticated = False
+      self.is_active = False
+      self.is_anonymous = True
+
+   def is_admin_or_manager(self) -> bool:
+      """
+         Return whether the guest has administrative privileges.
+
+         Returns:
+             False, since guest users cannot have elevated permissions.
+      """
+      return False
+
+   def get_id(self) :
+      """
+      Return the unique identifier for the user.
+
+      Returns:
+          None, since guest users do not have a persistent identifier.
+      """
+      return None
+
+# Function to get the user object for the current user, if the current user is authenticated, else
+# it returns a Guest object
+@app.context_processor
+def inject_user():
+   if current_user.is_authenticated:
+      return {'current_user': current_user}
+   else:
+      return {'current_user': GuestUser()}
+
+# Function to generate the prefix for the product ids when adding new products in the product's table
+def generate_product_id():
+   prefix = '01H73QEWM'
+   alphabet = string.ascii_uppercase + string.digits
+   while True:
+      suffix = "".join(secrets.choice(alphabet) for i in range(8))
+      candidate = prefix + suffix
+      if Product.query.get(candidate) is None: # When the product id doesn't exist in the 'product' table
+         return candidate
+
+
 
 # Set the route to the index/home page
 @app.route('/')
@@ -89,6 +172,59 @@ def mod_user(username:str = None):
 @app.route('/sign-up', methods=['GET','POST'])
 def register():
    form = RegistrationForm()
+   if form.validate_on_submit():
+      # Process the form data(e.g., save to our database, or file and so on.)
+      try:
+         # Check whether the user's email already exists in the database
+         if User.query.filter_by(email=form.email.data).first():
+            flash(f"The email {form.email.data} already exists."
+                  f"\nPlease choose a different email address.","danger")
+            return render_template("register.html", form=form)
+         # Check whether the user's phone already exists in the database
+         if User.query.filter_by(phone=form.phone.data).first():
+            flash(f"The phone {form.phone.data} already exists."
+                  f"\nPlease choose a different phone number","danger")
+            return render_template("register.html", form=form)
+
+         # Create the new user in the database user table
+         new_user = User(
+            email = form.email.data,
+            full_name = form.names.data,
+            birth_date = form.birth_date.data,
+            gender = form.gender.data.lower(), # Convert to lowercase to match our gender enumeration
+            phone = form.phone.data,
+            is_active = True
+         )
+
+         # Set the user's password
+         new_user.set_password(form.password.data)
+
+         # Add the new_user's details to the database
+         db.session.add(new_user)
+         db.session.flush() # Get the user ID
+
+         # Assign the new user the default role of customer
+         customer_role = Role.query.filter_by(name='Customer').first()
+         if customer_role:
+            user_role = UserRole(
+               user_id = new_user.id,
+               role_id = customer_role.id,
+               assigned_by = None, # Self registration has no assigned by
+               is_active = True
+            )
+            db.session.add(user_role)
+
+         db.session.commit()
+         flash("Registration or sign-up successful, you can now login/sign in.",'success')
+      except Exception as e:
+         db.session.rollback()
+         flash(f"Sorry, there was an error during registration:\n{str(e)}", "danger")
+         return render_template('register.html', form=form)
+   else:
+      # Flash validation errors
+      for field, errors in form.errors.items():
+         for error in errors:
+            flash(f"Error in {getattr(form, field).label.text}: {error}", "danger")
    return render_template('register.html', form=form)
 
 # Route to the login/sign-in page
@@ -97,7 +233,162 @@ def register():
 @app.route('/sign-in', methods=['GET','POST'])
 def login():
    form = LoginForm()
+   if form.validate_on_submit():
+      # Process the form data (e.g redirect to inbox, proceed to check, view post/ friend's profile & so on.)
+
+      # Get the next page from the query parameter or session
+      next_page = request.args.get('next') or session.pop('next', None)
+
+      if form.validate_on_submit():
+         # Find the user by their email address
+         user = User.query.filter_by(email=form.email.data).first()
+
+         if user and user.check_password(form.password.data):
+            # Log/sign-in the user
+            login_user(user,remember=True)
+            user.last_login = datetime.now(timezone.utc)
+            db.session.commit()
+
+            flash(f"Welcome back, {user.full_name}!", "success")
+
+            # Redirect the user to the intende page or index
+            if next_page and next_page != url_for('login'):
+               return redirect(next_page)
+            else:
+               return redirect(url_for('index'))
+         else:
+            flash("Invalid username or password.","danger")
+      else:
+         # Flash validation errors
+         for field, errors in form.errors.items():
+            for error in errors:
+               flash(f"Error in {getattr(form, field).label.text}: {error}", "danger")
+
+      # Store the next page in session for after successful login
+      if request.args.get('next'):
+         session['next'] = request.args.get('next')
+
    return render_template('login.html', form=form)
+
+# Route to logout/sign out user
+@app.route('/logout')
+@login_required # requires the user to be logged in
+def logout():
+   logout_user()
+   flash('You have been logged out.', 'success')
+   return redirect(url_for('index'))
+
+# Route to add a new user (will be accessed by admins only)
+@app.route('/add-user', methods=['GET','POST'])
+@login_required # requires the user to be logged in
+def add_user():
+   # check if the current user is an admin
+   if not current_user.is_admin_or_manager() or not any(ur.role.name == 'Admin'
+                                                        for ur in current_user.user_role if ur.is_active):
+      flash("Access Denied, insufficient permission!", "danger")
+      return redirect(url_for('index'))
+   form = UserForm()
+   if form.validate_on_submit():
+      try:
+         # Check whether the user's email already exists in the database
+         if User.query.filter_by(email=form.email.data).first():
+            flash(f"The email {form.email.data} already exists."
+                  f"\nPlease choose a different email address.","error")
+            return render_template("register.html", form=form)
+         # Check whether the user's phone already exists in the database
+         if User.query.filter_by(phone=form.phone.data).first():
+            flash(f"The phone {form.phone.data} already exists."
+                  f"\nPlease choose a different phone number","error")
+            return render_template("register.html", form=form)
+
+         # Create the new user in the database user table
+         new_user = User(
+            email = form.email.data,
+            full_name = form.names.data,
+            birth_date = form.birth_date.data,
+            gender = form.gender.data.lower(), # Convert to lowercase to match our gender enumeration
+            phone = form.phone.data,
+            is_active = True
+         )
+
+         # Set the user's password
+         new_user.set_password(form.password.data)
+
+         # Add the new_user's details to the database
+         db.session.add(new_user)
+         db.session.flush() # Get the user ID
+
+         # Assign the new user's role
+         role = Role.query.filter_by(name=form.role.data).first()
+         if role:
+            user_role = UserRole(
+               user_id = new_user.id,
+               role_id = role.id,
+               assigned_by = current_user.id, # The user id of the currently logged in administrator
+               is_active = True
+            )
+            db.session.add(user_role)
+
+         db.session.commit()
+         flash(f"User {new_user.full_name} created successfully "
+               f"with role {form.role.data}!",'success')
+         return redirect(url_for('index'))
+      except Exception as e:
+         db.session.rollback()
+         flash(f"Error creating user:\n{str(e)}", "danger")
+         return render_template('add-user.html', form=form)
+
+   return render_template('add-user.html', form=form)
+
+# Route to the products' page
+@app.route('/products')
+def products():
+   # Get all the products form the product table in the ds2509 database
+   products = Product.query.all()
+   return render_template('products.html', products=products)
+
+# Route to the add products page
+@app.route('/add_products',methods=['GET','POST'])
+def add_products():
+   form = ProductForm()
+   if form.validate_on_submit():
+      new_product = Product(
+         id=form.name.data.replace(' ','').upper(),
+         name=form.name.data,
+         price = form.price.data,
+      )
+      # Add and persist the new product to the database
+      db.session.add(new_product)
+      db.session.commit()
+      return redirect(url_for('products'))
+   return render_template('add-product.html', form=form)
+
+# Route to the edit products page
+@app.route('/edit_product/<string:id>',methods=['GET','POST'])
+def edit_product(id):
+   product = Product.query.get(id)
+   if product is None:
+      return redirect(url_for('products'))
+   form = ProductForm(obj=product)
+   if form.validate_on_submit():
+      product.name = form.name.data
+      product.price = form.price.data
+      # Modify/change and persist the product details to the database
+      db.session.commit()
+      return redirect(url_for('products'))
+   return render_template('edit-product.html', form=form)
+
+# Route to the delete products page
+@app.route('/delete_product/<string:id>',methods=['GET','POST'])
+def delete_product(id):
+   product = Product.query.get(id)
+   if product is None:
+      return redirect(url_for('products'))
+   else:
+      db.session.delete(product)
+      db.session.commit()
+   return redirect(url_for('products'))
+
 
 # Pages to handle site errors
 # 1. Handle when authentication is required and has not been provided or failed (401 error)

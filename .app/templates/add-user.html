@@ -1,0 +1,65 @@
+{# The DS 2509 site's add new user page #}
+{# Inherit code from the base template #}
+{% extends 'base.html' %}
+
+{# specify the page title #}
+{% block page_title %} Add New User{% endblock page_title %}
+
+{% block page_heading %} Create new user 👤 account {% endblock page_heading %}
+
+{% block page_content %}
+{# TODO: ADD Flash message #}
+
+    <div id="container">
+        {# Add new user  form #}
+        <form id="frmAddUserAccount" method="post" action="{{ url_for('add_user') }}">
+            {{ form.hidden_tag() }} {# Our site's CSRF token #}
+            <fieldset>
+                <legend>New User Account Details</legend>
+                <div class="mb-3"> {# User's email address #}
+                    {{ form.email.label(class="form-label") }}<br>
+                    {{ form.email(class="form-control",form="frmAddUserAccount") }}
+                </div>
+                <div class="mb-3"> {#  User's full name #}
+                    {{ form.full_name.label(class="form-label") }}<br>
+                    {{ form.full_name(class="form-control",form="frmAddUserAccount") }}
+                </div>
+                <div class="mb-3"> {#  User's date of birth #}
+                    {{ form.birth_date.label(class="form-label") }}<br>
+                    {{ form.birth_date(class="form-control",form="frmAddUserAccount") }}
+                </div>
+                <div class="mb-3"> {# User's gender #}
+                    {{ form.gender.label(class="form-label",form="frmAddUserAccount") }}<br/>
+                    {%  for subfield in form.gender %},form="frmAddUserAccount
+                        <div class="form-check">
+                            {{ subfield(class="form-check-input") }}
+                            {{ subfield.label(class="form-check-label",form="frmAddUserAccount" }}
+                        </div>
+                    {%  endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.phone.label(class="form-label") }}<br>
+                    {{ form.phone(class="form-control",form="frmAddUserAccount") }}
+                </div>
+                <div class="mb-3">
+                    {{ form.password.label(class="form-label") }}<br>
+                    {{ form.password(class="form-control",form="frmAddUserAccount") }}
+                </div>
+                <div class="mb-3">
+                    {{ form.confirm_password.label(class="form-label") }}<br>
+                    {{ form.confirm_password(class="form-control",form="frmAddUserAccount") }}
+                </div>
+                <div class="mb-3"> {# User' role #}
+                    {{ form.role.label(class="form-label") }}<br>
+                    {{ form.role(class="form-control",form="frmAddUserAccount") }}
+                </div>
+            </fieldset><br/>
+            {#  Submit & Reset buttons #}
+            <div class="mb-3">
+                    <button type="submit" class="btn btn-primary">Create User</button>
+                    <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+
+    </div>
+{% endblock page_content %}

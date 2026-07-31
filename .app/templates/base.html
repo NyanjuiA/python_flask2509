@@ -26,7 +26,28 @@ all other pages using Python inheritance.
             </button>
             <ul id="nav-list" class="nav-list">
                 <li><a href="{{ url_for('index') }}" class="nav-link">Home</a></li>
+                <li><a href="{{ url_for('products') }}" class="nav-link">Products</a> </li>
                 <li><a href="{{ url_for('show_time') }}" class="nav-link">Time</a></li>
+                {# Conditional display of routes/links depending on whether the user is logged in
+                    and their permission/access level
+                #}
+                {% if current_user.is_authenticated %}
+                    {# show admin/manager only links #}
+{#                    {% if current_user.is_admin_or_manager() %}#}
+{#                        <li><a href="{{ url_for('add_product') }}" class="nav-link">Add Product</a></li> #}
+{#                    {% endif %}#}
+{##}
+                    {# show admin only links #}
+{#                    {% if current_user.is_admin() %}#}
+{#                        <li><a href="{{ url_for('add_user') }}" class="nav-link">Add User</a></li>#}
+{#                    {% endif %}#}
+                    {# Display the logout link #}
+                    <li><a href="{{ url_for('logout') }}">Logout</a></li>
+                {% else %}
+                    {# Display the register and login pages for non-authenticated users #}
+                    <li><a href="{{ url_for('login') }}">Login</a></li>
+                    <li><a href="{{ url_for('register') }}">Register</a></li>
+                {% endif %}
               {#    <li><a href="{{ url_for('') }}"></a></li> #}
             </ul>
             <!-- Mobile hamburger button (hidden on larger screens) -->
