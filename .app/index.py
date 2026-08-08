@@ -19,6 +19,9 @@ from typing import Optional
 # Import the modules for localisation
 from flask_babel import Babel, format_datetime
 
+# Import the modules for web sockets
+from flask_socketio import SocketIO, emit
+
 # ------------------------------------------------------------------------------------
 # Import our custom modules
 # ------------------------------------------------------------------------------------
@@ -26,6 +29,7 @@ from register import RegistrationForm
 from login import LoginForm
 from user_form import UserForm
 from product_form import ProductForm
+from tasks import tasks as task_list
 
 # ------------------------------------------------------------------------------------
 # Import the database modules
@@ -37,6 +41,9 @@ from seed_products_user_roles import seed_all
 # Declare and create/instatiate a Flask object
 # ------------------------------------------------------------------------------------
 app = Flask(__name__)
+
+# Add Socket functionality
+socketio = SocketIO(app)
 
 # Set our application configurations
 # Configuration 1. Add configuration for supported languages
@@ -159,6 +166,18 @@ def show_time():
    current_time = datetime.now()
    formatted_time = format_datetime(current_time,format='full') # Format the time in a human readable way
    return render_template('localised-time.html',current_time=formatted_time)
+
+# Route to the sockets page
+@app.route('/sockets')
+def sockets():
+   return render_template('sockets.html')
+
+@socketio.on("chat_message")
+def handle_message(message):
+   print(f"Received message: {message}")
+
+   # Send the message to all connected recipients
+   emit("chat_message", message, broadcast=True)
 
 # Route to the modified user page
 @app.route('/user')
@@ -388,6 +407,16 @@ def delete_product(id):
       db.session.delete(product)
       db.session.commit()
    return redirect(url_for('products'))
+
+# Route to display the tasks page
+@app.route('/tasks',methods=['GET'])
+def view_tasks():
+   return render_template('tasks.html')
+
+# Route to get or fetch the list of to-do items/tasks
+@app.route('/get_tasks',methods=['GET'])
+def get_tasks():
+   return jsonify(task_list)
 
 
 # Pages to handle site errors

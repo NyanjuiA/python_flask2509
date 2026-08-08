@@ -11,21 +11,30 @@
     {#  Display the list of products #}
     <ul>
     {%  for product in products %}
-        <li>{{ product.name }}: Kes. {{ product.price }}</li>
+        <li>
+            {{ product.name }}: Kes. {{ product.price }}
         {# Conditionally display the edit and delete products #}
         {% if current_user.is_authenticated %}
             {# show admin/manager only links #}
-{#            {% if current_user.is_admin_or_manager() %}#}
-                <a href="{{url_for('edit_product',id=product.id) }}">Edit</a>&nbsp;&nbsp;&nbsp;
-                <form action="{{url_for('delete_product',id=product.id) }}" method="post">
-                    <button type="submit"
-                    onclick="return confirm('Are you sure you want to delete {{ product.name }}?')">
-                        Delete
-                    </button>
-                </form>
-{#            {% endif %}#}
+            {% if current_user.is_admin_or_manager() %}
+                <span class="product-actions">
+                    <a href="{{url_for('edit_product',id=product.id) }}">Edit</a>
+                    <form action="{{url_for('delete_product',id=product.id) }}" method="post">
+                        <button type="submit"
+                        onclick="return confirm('Are you sure you want to delete {{ product.name }}?')">
+                            Delete
+                        </button>
+                    </form>
+                </span>
+            {% endif %}
         {% endif %}
+        </li>
     {%  endfor %}
     </ul>
-    <a href="{{url_for('add_products') }}">Add a new product</a>
+    {% if current_user.is_authenticated %}
+        {# show admin/manager only links #}
+        {% if current_user.is_admin_or_manager() %}
+            <a href="{{url_for('add_products') }}">Add a new product</a>
+        {% endif %}
+    {% endif %}
 {% endblock page_content %}

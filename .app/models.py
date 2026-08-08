@@ -28,7 +28,7 @@ class User(db.Model,UserMixin):
    multi_factor_enabled = db.Column(db.Boolean, default=False)
    password_updated_at = db.Column(db.DateTime, default=datetime.now(timezone.utc))
 
-   # Method to return a string representatio of the object
+   # Method to return a string representation of the object
    def __repr__(self):
       return f"Name: {self.full_name}, Email: {self.email}"
 
@@ -62,12 +62,19 @@ class User(db.Model,UserMixin):
          db.session.commit()
          return user
 
-      # Method to check where the user is an admin or manager
-      def is_admin_or_manager(self):
-         """Check if user is an administrator or manager"""
-         if not self.is_authenticated:
-            return False
-         return any(ur.role.name == 'Admin' for ur in self.role if ur.is_active)
+   # Method to check whether the user is an admin
+   def is_admin(self):
+      """Check if user is an administrator """
+      if not self.is_authenticated:
+         return False
+      return any(ur.role.name == 'Admin' for ur in self.user_role if ur.is_active)
+
+   # Method to check whether the user is an admin or manager
+   def is_admin_or_manager(self):
+      """Check if user is an administrator or manager """
+      if not self.is_authenticated:
+         return False
+      return any(ur.role.name in ['Admin', 'Manager'] for ur in self.user_role if ur.is_active)
 
 # Define the Role class/model
 class Role(db.Model):

@@ -39,36 +39,34 @@ def seed_initial_roles(now = None) -> None:
 
 # Function to create/set the products in the database
 def seed_products() -> None:
-   if Product.query.count() != 0:
-      return
+   # Variable to hold the records to be inserted/added to the product table
+   sample_records = [
+      ('01H73QEWMF1KG6QADD', 'Ground beef parties - 25% Fat', 980.0),
+      ('01H73QEWMFMWNQPSM', 'Coffee - Hazelnut Cream', 815.0),
+      ('01H73QEWMGFSMTWR3X', 'Coffee - Flavoured', 905.0),
+      ('01H73QEWMGHCW3PXFR', 'Tequila Rose Cream Liquor', 675.0),
+      ('01H73QEWMG9MD4CTB9', 'Split Peas - Yellow, Dry', 820.0),
+      ('01H73QEWMGTRXVQYY', 'Wine - Vineland Estate Semi - Dry', 855.0),
+      ('01H73QEWMH3GCAA4P', 'Mushroom - Chanterelle, Dry', 585.0),
+      ('01H73QEWMHM6WXBGM', 'Butter - KCC Salted', 760.0),
+      ('01H73QEWMHPX9KZ2YV', 'Olives - Black, Pitted', 450.0),
+      ('01H73QEWMHQ7T5R6WX', 'Pasta - Fettuccine, Egg', 320.0),
+      ('01H73QEWMHR4F8S9D2', 'Cheese - Cheddar, Medium', 690.0),
+      ('01H73QEWMHS1G3H5J7', 'Chicken - Whole Roasting', 1250.0),
+      ('01H73QEWMHT9K8L2P4', 'Tomatoes - Cherry, Yellow', 380.0),
+      ('01H73QEWMHV7M6N1Q3', 'Bread - Italian Roll With Herbs', 420.0),
+      ('01H73QEWMHW5T9R7Y2', 'Salmon - Fillets', 1980.0),
+      ('01H73QEWMHX3V8B6N5', 'Chocolate - Dark, 70% Cocoa', 550.0)
+   ]
 
-      # Variable to hold the records to be inserted/added to the product table
-      sample_records = [
-         ('01H73QEWMF1KG6QADD', 'Ground beef parties - 25% Fat', 980.0),
-         ('01H73QEWMFMWNQPSM', 'Coffee - Hazelnut Cream', 815.0),
-         ('01H73QEWMGFSMTWR3X', 'Coffee - Flavoured', 905.0),
-         ('01H73QEWMGHCW3PXFR', 'Tequila Rose Cream Liquor', 675.0),
-         ('01H73QEWMG9MD4CTB9', 'Split Peas - Yellow, Dry', 820.0),
-         ('01H73QEWMGTRXVQYY', 'Wine - Vineland Estate Semi - Dry', 855.0),
-         ('01H73QEWMH3GCAA4P', 'Mushroom - Chanterelle, Dry', 585.0),
-         ('01H73QEWMHM6WXBGM', 'Butter - KCC Salted', 760.0),
-         ('01H73QEWMHPX9KZ2YV', 'Olives - Black, Pitted', 450.0),
-         ('01H73QEWMHQ7T5R6WX', 'Pasta - Fettuccine, Egg', 320.0),
-         ('01H73QEWMHR4F8S9D2', 'Cheese - Cheddar, Medium', 690.0),
-         ('01H73QEWMHS1G3H5J7', 'Chicken - Whole Roasting', 1250.0),
-         ('01H73QEWMHT9K8L2P4', 'Tomatoes - Cherry, Yellow', 380.0),
-         ('01H73QEWMHV7M6N1Q3', 'Bread - Italian Roll With Herbs', 420.0),
-         ('01H73QEWMHW5T9R7Y2', 'Salmon - Fillets', 1980.0),
-         ('01H73QEWMHX3V8B6N5', 'Chocolate - Dark, 70% Cocoa', 550.0)
-      ]
-
-      # Insert the above records into the Product table using a for loop
-      for record in sample_records:
+   # Insert any missing records without duplicating existing products.
+   for record in sample_records:
+      if Product.query.get(record[0]) is None:
          product  = Product(id=record[0], name=record[1], price=record[2])
          db.session.add(product)
 
-      # Commit the changes to the database after inserting the sample data
-      db.session.commit()
+   # Commit the changes to the database after inserting the sample data
+   db.session.commit()
 
 # Fuction to create/seed the app's initial user's in the database
 def seed_initial_users(now = None) -> None:
